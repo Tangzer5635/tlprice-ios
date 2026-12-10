@@ -1,0 +1,47 @@
+# Construit un .ipa NON signe sur un Mac de GitHub (gratuit sur un depot public).
+# La signature se fait ensuite sur l'iPhone avec SideStore et un Apple ID gratuit.
+name: Build iOS (ipa non signe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Genere le projet Xcode (dossier ios/) + pod install
+      - run: npx expo prebuild --platform ios --no-install && cd ios && pod install
+
+      - name: Compilation Release sans signature
+        run: |
+          xcodebuild \
+            -workspace ios/tlprice.xcworkspace \
+            -scheme tlprice \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Emballage en .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/tlprice.app Payload/
+          zip -qry tlprice.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tlprice-ipa
+          path: tlprice.ipa
