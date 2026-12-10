@@ -10,6 +10,8 @@ on:
 jobs:
   ipa:
     runs-on: macos-latest
+    permissions:
+    contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -40,8 +42,10 @@ jobs:
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/tlprice.app Payload/
           zip -qry tlprice.ipa Payload
-
-      - uses: actions/upload-artifact@v4
+          
+      - uses: softprops/action-gh-release@v2
         with:
+          tag_name: build-${{ github.run_number }}
+          files: tlprice.ipa
           name: tlprice-ipa
           path: tlprice.ipa
